@@ -38,5 +38,3 @@ but shows only the shop links.
    commit**. It does not deploy by itself.
 3. Check the live site. On the free plan it sleeps when unused, so the first visit
    can take about a minute.
-
-An older Render site called `testest` uses this same repo. It has no price search.
