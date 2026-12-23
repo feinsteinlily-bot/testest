@@ -26,6 +26,14 @@ DAILY_LIMIT = int(os.environ.get("DAILY_SEARCH_LIMIT", "50"))
 NOT_A_DRESS = {"doll", "dolls", "barbie", "pattern", "patterns", "dog", "cat", "shoes",
                "kids", "girls", "toddler", "baby", "infant", "sticker", "hanger"}
 FILLER = {"a", "an", "the", "with", "and", "in", "of", "for", "size", "dress", "dresses", "gown", "gowns"}
+COLORS = {word: group[0] for group in (
+    ("pink", "blush", "fuchsia", "magenta", "rose"), ("red", "scarlet", "crimson"),
+    ("burgundy", "maroon", "wine"), ("green", "olive", "sage", "emerald"),
+    ("blue", "navy", "cobalt", "teal", "turquoise"), ("purple", "lilac", "lavender", "violet", "plum"),
+    ("yellow", "mustard"), ("orange", "coral", "rust"), ("brown", "chocolate"), ("black",),
+    ("white", "ivory", "cream"), ("beige", "champagne", "nude", "tan"),
+    ("grey", "gray", "charcoal"), ("gold",), ("silver",),
+) for word in group}
 USED = re.compile(r"\b(pre-?owned|pre-?loved|second[- ]?hand|used|refurbished)\b", re.I)
 
 lock = threading.Lock()
@@ -92,12 +100,18 @@ def tidy(item):
     }
 
 
+def colors(text):
+    return {COLORS[word] for word in words(text) if word in COLORS}
+
+
 def is_match(title, wanted):
     """A wearable dress whose title has at least half of the words asked for."""
     have, asked = words(title), words(wanted)
     if (have & NOT_A_DRESS) - asked:
         return False
     if not have & {"dress", "dresses", "gown", "gowns"}:
+        return False
+    if colors(wanted) and colors(title) and not colors(wanted) & colors(title):
         return False
     key = asked - FILLER
     return not key or len(key & have) * 2 >= len(key)
@@ -120,10 +134,17 @@ def rank(raw, wanted, condition, max_price):
     matches = [i for i in items if is_match(i["title"], wanted)]
     exact = bool(matches)
     results = sorted(matches or items, key=lambda i: i["price"])[:24]
-    best = max(range(len(results)), key=lambda n: deal_score(results[n]), default=None)
-    if best is not None and (not exact or deal_score(results[best]) <= 0):
+    if not exact:
+        return {"exact": False, "results": results, "cheapest": None, "best": None, "color": None}
+    # Many titles leave out the color, so pick from the ones that confirm it.
+    asked = colors(wanted)
+    sure = [n for n, i in enumerate(results) if asked & colors(i["title"])]
+    choices = sure or range(len(results))
+    best = max(choices, key=lambda n: deal_score(results[n]))
+    if deal_score(results[best]) <= 0:
         best = None
-    return {"exact": exact, "results": results, "cheapest": 0 if exact else None, "best": best}
+    return {"exact": True, "results": results, "cheapest": choices[0], "best": best,
+            "color": " or ".join(sorted(asked)) if sure else None}
 
 
 def spend_search(visitor):

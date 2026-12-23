@@ -292,20 +292,20 @@
       }
     }
 
-    function showPrices({ results, cheapest, best, exact }) {
+    function showPrices({ results, cheapest, best, exact, color }) {
       if (!results.length) {
         $("status").textContent = "No dresses found. Try fewer words or a higher max price.";
         return;
       }
       $("status").textContent = exact
-        ? `Found ${results.length} ${results.length === 1 ? "dress" : "dresses"}, cheapest first.`
+        ? `Found ${results.length} ${results.length === 1 ? "dress" : "dresses"}, cheapest first.${color ? ` Some shops don't list the color, so check the photo.` : ""}`
         : "No close match, but these came up. Try describing the dress another way.";
       const picks = document.createElement("div");
       picks.className = "dresses picks";
       if (cheapest !== null && cheapest === best) {
         picks.append(dressCard(results[best], "Cheapest and best deal", bestReason(results[best])));
       } else {
-        if (cheapest !== null) picks.append(dressCard(results[cheapest], "Cheapest", "Lowest price we found"));
+        if (cheapest !== null) picks.append(dressCard(results[cheapest], "Cheapest", color ? `Lowest price listed as ${color}` : "Lowest price we found"));
         if (best !== null) picks.append(dressCard(results[best], "Best deal", bestReason(results[best])));
       }
       const rest = document.createElement("div");
