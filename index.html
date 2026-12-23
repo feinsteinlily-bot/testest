@@ -1,1 +1,231 @@
-pbcopy < "/Users/lilyfeinstein/Desktop/untitled folder/index.html"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dress Deal Finder</title>
+  <meta name="description" content="Describe the dress you want and search shops for the lowest price.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blush: #ffe3ee;
+      --pink: #ffb3d1;
+      --hot: #d81b72;
+      --berry: #7d1145;
+      --white: #fffafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--blush);
+      color: var(--berry);
+      font: 500 1.05rem/1.5 Quicksand, "Avenir Next", system-ui, sans-serif;
+    }
+    header {
+      background: var(--pink);
+      text-align: center;
+      padding: 32px 20px 120px;
+      /* Scalloped hem along the bottom edge */
+      --s: 20px;
+      -webkit-mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - var(--s)) no-repeat,
+        radial-gradient(circle at 50% 0, #000 calc(var(--s) - 0.5px), transparent var(--s)) bottom / calc(var(--s) * 2) var(--s) repeat-x;
+      mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - var(--s)) no-repeat,
+        radial-gradient(circle at 50% 0, #000 calc(var(--s) - 0.5px), transparent var(--s)) bottom / calc(var(--s) * 2) var(--s) repeat-x;
+    }
+    .bow { width: 110px; height: auto; }
+    h1 {
+      font: 400 clamp(3rem, 12vw, 5rem)/1 "Grand Hotel", "Snell Roundhand", cursive;
+      margin: 4px 0 8px;
+    }
+    header p { margin: 0 auto; max-width: 30em; }
+    main { max-width: 720px; margin: -92px auto 0; padding: 0 16px 48px; position: relative; }
+    form {
+      background: var(--white);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgb(216 27 114 / 0.18);
+    }
+    label { display: block; font-weight: 700; }
+    input, select {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px 16px;
+      font: inherit;
+      color: inherit;
+      background: #fff;
+      border: 2px solid var(--pink);
+      border-radius: 999px;
+    }
+    input::placeholder { color: #a65a7e; }
+    :focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0 20px; }
+    button {
+      width: 100%;
+      padding: 14px;
+      font: inherit;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: #fff;
+      background: var(--hot);
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    button:hover { background: #b9125e; }
+    h2 { font: 400 2.3rem/1.1 "Grand Hotel", "Snell Roundhand", cursive; margin: 36px 0 4px; overflow-wrap: anywhere; }
+    h3 { margin: 24px 0 8px; font-size: 1.1rem; }
+    .shops { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .shops a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      background: var(--white);
+      border: 2px solid var(--pink);
+      border-radius: 20px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .shops a:hover { border-color: var(--hot); }
+    .shops strong { display: block; }
+    .shops .go { color: var(--hot); font-weight: 700; white-space: nowrap; }
+    .note { margin: 20px 0 0; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <svg class="bow" viewBox="0 0 120 80" aria-hidden="true">
+      <g fill="#d81b72">
+        <path d="M54 40 38 78l12-5 6 7 8-36zM66 40l16 38-12-5-6 7-8-36z"/>
+        <path d="M58 34C40 4 8 2 6 14c-3 14-3 28 0 40 3 12 36 4 52-16z"/>
+        <path d="M62 34c18-30 50-32 52-20 3 14 3 28 0 40-3 12-36 4-52-16z"/>
+      </g>
+      <g fill="none" stroke="#7d1145" stroke-width="2" stroke-linecap="round">
+        <path d="M50 34C38 24 28 22 20 24M50 39c-12 0-20 4-26 8M70 34c12-10 22-12 30-10M70 39c12 0 20 4 26 8"/>
+      </g>
+      <rect x="50" y="26" width="20" height="22" rx="8" fill="#7d1145"/>
+    </svg>
+    <h1>Dress Deal Finder</h1>
+    <p>Tell us about the dress. We'll line up the shops, lowest price first.</p>
+  </header>
+
+  <main>
+    <form id="finder">
+      <label>Which dress are you looking for?
+        <input id="dress" type="search" required maxlength="150" autocomplete="off" placeholder="Pink satin midi dress with bow">
+      </label>
+      <div class="row">
+        <label>Size
+          <input id="size" maxlength="20" autocomplete="off" placeholder="Any">
+        </label>
+        <label>Max price
+          <input id="budget" type="number" min="1" step="1" inputmode="numeric" placeholder="Any">
+        </label>
+        <label>Condition
+          <select id="condition">
+            <option value="all">New or pre-loved</option>
+            <option value="new">New</option>
+            <option value="used">Pre-loved</option>
+          </select>
+        </label>
+      </div>
+      <button type="submit">Find my dress</button>
+    </form>
+
+    <section id="results" aria-live="polite" hidden>
+      <h2 id="results-title"></h2>
+      <div id="groups"></div>
+      <p class="note">Each link opens that shop's own search. Check shipping and returns before you choose, since they can change which deal is cheapest.</p>
+    </section>
+  </main>
+
+  <script>
+    // Build a search URL, leaving out any empty settings.
+    function link(base, params) {
+      const url = new URL(base);
+      for (const [key, value] of Object.entries(params)) {
+        if (value) url.searchParams.set(key, value);
+      }
+      return url.href;
+    }
+
+    const shops = [
+      { group: "Compare lots of shops", type: "all", name: "Google Shopping", about: "Prices from many shops together",
+        url: (q, max) => link("https://www.google.com/search", { tbm: "shop", q: max ? `${q} under ${max}` : q }) },
+      { group: "Compare lots of shops", type: "new", name: "Lyst", about: "Designer and high street fashion",
+        url: q => link("https://www.lyst.com/search/", { q }) },
+
+      { group: "Shop new, lowest price first", type: "new", name: "ASOS", about: "High street and party dresses",
+        url: q => link("https://www.asos.com/search/", { q, sort: "priceasc" }) },
+      { group: "Shop new, lowest price first", type: "new", name: "Amazon", about: "Big range, check the seller reviews",
+        url: q => link("https://www.amazon.com/s", { k: q, s: "price-asc-rank" }) },
+      { group: "Shop new, lowest price first", type: "new", name: "Etsy", about: "Handmade and made to order",
+        url: (q, max) => link("https://www.etsy.com/search", { q, order: "price_asc", max }) },
+
+      { group: "Shop pre-loved, lowest price first", type: "used", name: "eBay", about: "Sorted by price plus shipping",
+        url: (q, max) => link("https://www.ebay.com/sch/i.html", { _nkw: q, _sop: "15", LH_BIN: "1", LH_ItemCondition: "3000", _udhi: max }) },
+      { group: "Shop pre-loved, lowest price first", type: "used", name: "Vinted", about: "Second-hand from other people's wardrobes",
+        url: (q, max) => link("https://www.vinted.com/catalog", { search_text: q, order: "price_low_to_high", price_to: max }) },
+      { group: "Shop pre-loved, lowest price first", type: "used", name: "Depop", about: "Vintage and Y2K finds",
+        url: (q, max) => link("https://www.depop.com/search/", { q, sort: "priceAscending", priceMax: max }) }
+    ];
+
+    const $ = id => document.getElementById(id);
+
+    $("finder").addEventListener("submit", event => {
+      event.preventDefault();
+      const dress = $("dress").value.trim();
+      if (!dress) { $("dress").value = ""; $("dress").reportValidity(); return; }
+
+      const size = $("size").value.trim();
+      const condition = $("condition").value;
+      let query = /\b(dress|gown)(es|s)?\b/i.test(dress) ? dress : `${dress} dress`;
+      if (size) query += ` size ${size}`;
+
+      const matches = shops.filter(s => condition === "all" || s.type === "all" || s.type === condition);
+      const groups = new Map();
+      for (const shop of matches) {
+        if (!groups.has(shop.group)) groups.set(shop.group, []);
+        groups.get(shop.group).push(shop);
+      }
+
+      $("results-title").textContent = `Shops for “${dress}”`;
+      $("groups").replaceChildren(...[...groups].flatMap(([title, list]) => {
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        const ul = document.createElement("ul");
+        ul.className = "shops";
+        for (const shop of list) {
+          const a = document.createElement("a");
+          const q = shop.type === "all" && condition === "used" ? `second hand ${query}` : query;
+          a.href = shop.url(q, $("budget").value);
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          const text = document.createElement("span");
+          const name = document.createElement("strong");
+          name.textContent = shop.name;
+          text.append(name, shop.about);
+          const go = document.createElement("span");
+          go.className = "go";
+          go.textContent = "See prices";
+          a.append(text, go);
+          const li = document.createElement("li");
+          li.append(a);
+          ul.append(li);
+        }
+        return [heading, ul];
+      }));
+      $("results").hidden = false;
+      $("results").scrollIntoView({ block: "start" });
+    });
+  </script>
+</body>
+</html>
