@@ -64,7 +64,7 @@
     }
     input::placeholder { color: #a65a7e; }
     :focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
-    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0 20px; }
+    .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 16px 0 20px; }
     button {
       width: 100%;
       padding: 14px;
@@ -78,6 +78,7 @@
       cursor: pointer;
     }
     button:hover { background: #b9125e; }
+    button:disabled { background: #a65a7e; cursor: progress; }
     h2 { font: 400 2.3rem/1.1 "Grand Hotel", "Snell Roundhand", cursive; margin: 36px 0 4px; overflow-wrap: anywhere; }
     h3 { margin: 24px 0 8px; font-size: 1.1rem; }
     .shops { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -97,6 +98,28 @@
     .shops strong { display: block; }
     .shops .go { color: var(--hot); font-weight: 700; white-space: nowrap; }
     .note { margin: 20px 0 0; }
+    .dresses { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; }
+    .picks { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .dress {
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      background: var(--white);
+      border: 2px solid var(--pink);
+      border-radius: 24px;
+      color: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .dress:hover { border-color: var(--hot); }
+    .picks .dress { border: 3px solid var(--hot); }
+    .dress img { width: 100%; height: 220px; object-fit: contain; background: #fff; border-radius: 16px; margin-bottom: 10px; }
+    .dress .pick { font: 400 1.9rem/1.1 "Grand Hotel", "Snell Roundhand", cursive; color: var(--hot); margin-bottom: 8px; }
+    .dress .price { font-size: 1.4rem; font-weight: 700; }
+    .dress s { font-size: 1rem; font-weight: 500; margin-left: 6px; }
+    .dress .name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .dress .why, .dress .shop { font-weight: 700; }
+    .dress .go { margin-top: auto; padding-top: 10px; color: var(--hot); font-weight: 700; }
     @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -114,7 +137,7 @@
       <rect x="50" y="26" width="20" height="22" rx="8" fill="#7d1145"/>
     </svg>
     <h1>Dress Deal Finder</h1>
-    <p>Tell us about the dress. We'll line up the shops, lowest price first.</p>
+    <p>Tell us about the dress. We'll find the cheapest one and the best deal.</p>
   </header>
 
   <main>
@@ -129,6 +152,22 @@
         <label>Max price
           <input id="budget" type="number" min="1" step="1" inputmode="numeric" placeholder="Any">
         </label>
+        <label>Shopping in
+          <select id="country">
+            <option value="us">United States</option>
+            <option value="uk">United Kingdom</option>
+            <option value="gr">Greece</option>
+            <option value="ie">Ireland</option>
+            <option value="de">Germany</option>
+            <option value="fr">France</option>
+            <option value="it">Italy</option>
+            <option value="es">Spain</option>
+            <option value="nl">Netherlands</option>
+            <option value="ca">Canada</option>
+            <option value="au">Australia</option>
+            <option value="il">Israel</option>
+          </select>
+        </label>
         <label>Condition
           <select id="condition">
             <option value="all">New or pre-loved</option>
@@ -140,10 +179,13 @@
       <button type="submit">Find my dress</button>
     </form>
 
-    <section id="results" aria-live="polite" hidden>
+    <section id="results" hidden>
       <h2 id="results-title"></h2>
+      <p id="status" role="status"></p>
+      <div id="live"></div>
+      <h2 id="more-title">Search the shops yourself</h2>
       <div id="groups"></div>
-      <p class="note">Each link opens that shop's own search. Check shipping and returns before you choose, since they can change which deal is cheapest.</p>
+      <p class="note">Prices can change, and shipping may cost extra. Check the final price, your size and the returns policy at the shop before you buy.</p>
     </section>
   </main>
 
@@ -180,6 +222,99 @@
 
     const $ = id => document.getElementById(id);
 
+    // Start with the visitor's own country when we list it.
+    const region = ((navigator.language || "").split("-")[1] || "").toLowerCase().replace("gb", "uk");
+    if ([...$("country").options].some(o => o.value === region)) $("country").value = region;
+
+    function add(parent, tag, className, text) {
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    }
+
+    function dressCard(item, pick, why) {
+      const card = document.createElement("a");
+      card.className = "dress";
+      card.href = item.url;
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+      if (pick) add(card, "span", "pick", pick);
+      if (item.image) {
+        const img = add(card, "img", "", "");
+        img.src = item.image;
+        img.alt = "";
+        img.loading = "lazy";
+        img.onerror = () => img.remove();
+      }
+      const price = add(card, "span", "price", item.priceText);
+      if (item.oldPriceText) add(price, "s", "", item.oldPriceText);
+      if (why) add(card, "span", "why", why);
+      add(card, "span", "name", item.title);
+      add(card, "span", "shop", item.shop + (item.used ? " (pre-loved)" : ""));
+      if (item.delivery) add(card, "span", "", item.delivery);
+      add(card, "span", "go", "View this dress");
+      return card;
+    }
+
+    function bestReason(item) {
+      const reasons = [];
+      if (item.discount) reasons.push(`${item.discount}% off`);
+      if (item.rating && item.reviews >= 10) reasons.push(`rated ${item.rating} by ${item.reviews.toLocaleString()} shoppers`);
+      const text = reasons.join(", ");
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    const problems = {
+      quota: "We've used up our price searches for now. You can still search the shops below.",
+      slow_down: "That's a lot of searches! Wait a few minutes, or search the shops below.",
+      not_set_up: "Live prices aren't switched on yet. You can search the shops below."
+    };
+
+    let latest = 0;
+    async function findPrices(params) {
+      const mine = ++latest;
+      const button = $("finder").querySelector("button");
+      button.disabled = true;
+      $("live").replaceChildren();
+      $("status").textContent = "Checking prices. This can take a few seconds.";
+      try {
+        const reply = await fetch(`/api/search?${params}`);
+        const data = await reply.json();
+        if (mine !== latest) return;
+        if (!reply.ok) throw new Error(data.error);
+        showPrices(data);
+      } catch (error) {
+        if (mine === latest) $("status").textContent = problems[error.message] || "We couldn't load prices just now. Try again, or search the shops below.";
+      } finally {
+        if (mine === latest) button.disabled = false;
+      }
+    }
+
+    function showPrices({ results, cheapest, best, exact }) {
+      if (!results.length) {
+        $("status").textContent = "No dresses found. Try fewer words or a higher max price.";
+        return;
+      }
+      $("status").textContent = exact
+        ? `Found ${results.length} ${results.length === 1 ? "dress" : "dresses"}, cheapest first.`
+        : "No close match, but these came up. Try describing the dress another way.";
+      const picks = document.createElement("div");
+      picks.className = "dresses picks";
+      if (cheapest !== null && cheapest === best) {
+        picks.append(dressCard(results[best], "Cheapest and best deal", bestReason(results[best])));
+      } else {
+        if (cheapest !== null) picks.append(dressCard(results[cheapest], "Cheapest", "Lowest price we found"));
+        if (best !== null) picks.append(dressCard(results[best], "Best deal", bestReason(results[best])));
+      }
+      const rest = document.createElement("div");
+      rest.className = "dresses";
+      results.forEach((item, i) => { if (i !== cheapest && i !== best) rest.append(dressCard(item)); });
+      if (picks.children.length) $("live").append(picks);
+      if (rest.children.length) $("live").append(rest);
+    }
+
     $("finder").addEventListener("submit", event => {
       event.preventDefault();
       const dress = $("dress").value.trim();
@@ -197,7 +332,7 @@
         groups.get(shop.group).push(shop);
       }
 
-      $("results-title").textContent = `Shops for “${dress}”`;
+      $("results-title").textContent = `Deals on “${dress}”`;
       $("groups").replaceChildren(...[...groups].flatMap(([title, list]) => {
         const heading = document.createElement("h3");
         heading.textContent = title;
@@ -225,6 +360,7 @@
       }));
       $("results").hidden = false;
       $("results").scrollIntoView({ block: "start" });
+      findPrices(new URLSearchParams({ dress, size, condition, max: $("budget").value, country: $("country").value }));
     });
   </script>
 </body>
